@@ -22,7 +22,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: <redacted>
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -36,5 +36,6 @@ jobs:
 
       - name: Smoke test CLI in pushed image
         run: |
-          docker run --rm ghcr.io/does00/social-auto-upload:latest python sau_cli.py --help
-          docker run --rm ghcr.io/does00/social-auto-upload:latest python sau_cli.py douyin --help
+          docker run --rm ghcr.io/does00/social-auto-upload:latest sau --help
+          docker run --rm ghcr.io/does00/social-auto-upload:latest sau douyin --help
+          docker run --rm ghcr.io/does00/social-auto-upload:latest sau douyin login --help
