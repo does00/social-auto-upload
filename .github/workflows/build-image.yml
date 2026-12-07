@@ -33,3 +33,8 @@ jobs:
           tags: |
             ghcr.io/does00/social-auto-upload:latest
             ghcr.io/does00/social-auto-upload:20261207
+
+      - name: Smoke test CLI in pushed image
+        run: |
+          docker run --rm ghcr.io/does00/social-auto-upload:latest python sau_cli.py --help
+          docker run --rm ghcr.io/does00/social-auto-upload:latest python sau_cli.py douyin --help
