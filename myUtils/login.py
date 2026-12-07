@@ -42,7 +42,7 @@ async def douyin_cookie_gen(id,status_queue):
         context = await set_init_script(context)
         # Pause the page, and start recording manually.
         page = await context.new_page()
-        await page.goto("https://creator.douyin.com/")
+        await page.goto("https://creator.douyin.com/", wait_until="domcontentloaded", timeout=90000)
         original_url = page.url
         img_locator = page.get_by_role("img", name="二维码")
         # 获取 src 属性值
