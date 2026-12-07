@@ -1,68 +1,52 @@
-FROM node:22.21.1 AS builder
-
-WORKDIR /app
-
-RUN npm config set registry https://registry.npmmirror.com
-
-COPY sau_frontend .
-
-RUN npm install
-
-ENV NODE_ENV=production
-ENV PATH=/app/node_modules/.bin:$PATH
-
-#   替换前端中的地址
-RUN sed -i 's#\${baseUrl}##g' /app/src/views/AccountManagement.vue
-RUN sed -i "s#\${import\.meta\.env\.VITE_API_BASE_URL || 'http:\/\/localhost:5409'}##g" /app/src/api/material.js
-RUN sed -i 's#localhost:5409##g' /app/.env.production
-
-RUN npm run build
-
+# social-auto-upload - upstream mainline install (per docs/install.md):
+#   uv pip install -e .   (deps from pyproject.toml, registers the `sau` command)
+#   patchright install chromium
+#   cp conf.example.py conf.py
+# No node/frontend stage (web UI is legacy), no requirements.txt (legacy compat file).
 
 FROM python:3.10.19
 
 WORKDIR /app
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
+ENV PYTHONUNBUFFERED=1
 
-RUN apt-get update && apt-get install -y --no-install-recommends libnss3 \
+# System libraries for full patchright chromium (+ libGL/libglib for opencv)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libnss3 \
     libnspr4 \
     libdbus-1-3 \
     libatk1.0-0 \
     libatk-bridge2.0-0 \
     libatspi2.0-0 \
+    libcairo2 \
+    libcups2 \
+    libdrm2 \
+    libpango-1.0-0 \
+    libx11-6 \
+    libxcb1 \
     libxcomposite1 \
     libxdamage1 \
+    libxext6 \
     libxfixes3 \
     libxrandr2 \
     libgbm1 \
     libxkbcommon0 \
-    libasound2 && rm -rf /var/lib/apt/lists/*
+    libasound2 \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN pip config set global.index-url https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
-
-COPY requirements.txt requirements.txt
-
-RUN pip install -r requirements.txt
-
-RUN playwright install chromium-headless-shell
-
-# fork patch: CLI deps are declared in pyproject.toml [project] but upstream Dockerfile only installs requirements.txt (backend set); add the missing CLI packages + patchright browser + libGL for opencv
-RUN pip install "patchright==1.58.2" "tinycss2>=1.4.0,<2" "opencv-python>=4.13.0.92" "segno>=1.6.6"
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
-RUN patchright install chromium-headless-shell
+RUN pip install --no-cache-dir uv
 
 COPY . .
 
-COPY --from=builder /app/dist/index.html /app
-COPY --from=builder /app/dist/assets /app/assets
-COPY --from=builder /app/dist/vite.svg /app/assets
-
 RUN cp conf.example.py conf.py
 
-RUN mkdir -p /app/videoFile
-RUN mkdir -p /app/cookiesFile
+RUN uv pip install --system -e .
 
-EXPOSE 5409
+RUN patchright install chromium
 
-CMD ["python", "sau_backend.py"]
+# CLI standby: compose/exec drives `sau ...` commands against this container.
+CMD ["sleep", "infinity"]
