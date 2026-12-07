@@ -47,6 +47,11 @@ RUN pip install -r requirements.txt
 
 RUN playwright install chromium-headless-shell
 
+# fork patch: CLI deps are declared in pyproject.toml [project] but upstream Dockerfile only installs requirements.txt (backend set); add the missing CLI packages + patchright browser + libGL for opencv
+RUN pip install "patchright==1.58.2" "tinycss2>=1.4.0,<2" "opencv-python>=4.13.0.92" "segno>=1.6.6"
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+RUN patchright install chromium-headless-shell
+
 COPY . .
 
 COPY --from=builder /app/dist/index.html /app
