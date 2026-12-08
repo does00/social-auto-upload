@@ -13,7 +13,11 @@ from patchright.async_api import async_playwright
 
 from conf import BASE_DIR, DEBUG_MODE, LOCAL_CHROME_HEADLESS, LOCAL_CHROME_PATH
 from uploader.base_video import BaseVideoUploader
-from utils.base_social_media import set_init_script
+# 不注入 stealth.min.js：patchright 已自带反检测，而 stealth 会破坏抖音创作中心
+# 微前端页面（上传页渲染异常、分片上传永不启动，2026-12-08 实测定位）。
+# 保留同名空函数，使下方 4 处调用无需改动。
+async def set_init_script(context):
+    return context
 from utils.login_qrcode import build_login_qrcode_path
 from utils.login_qrcode import decode_qrcode_from_path
 from utils.login_qrcode import print_terminal_qrcode
